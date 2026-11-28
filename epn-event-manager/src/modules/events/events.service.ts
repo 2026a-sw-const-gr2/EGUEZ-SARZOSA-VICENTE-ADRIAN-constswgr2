@@ -1,4 +1,10 @@
-import { Injectable } from '@nestjs/common';
+import {
+  BadRequestException,
+  Injectable,
+  InternalServerErrorException,
+  Logger,
+  PayloadTooLargeException,
+} from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 import { CreateEventDto } from './dto/create-event.dto';
@@ -8,8 +14,15 @@ import { DeleteEventEntity } from '../../database/entities/delete-event.entity';
 import { QueryEventEntity } from '../../database/entities/query-event.entity';
 import { parseEventDate } from './utils/event-date.util';
 
+const ALLOWED_ACTIONS = new Set(['CREATE', 'UPDATE', 'DELETE', 'QUERY']);
+const MAX_PARAM_LENGTH = 100;
+const MAX_PAYLOAD_BYTES = 50 * 1024;
+const MAX_RESULTS = 1000;
+
 @Injectable()
 export class EventsService {
+  private readonly logger = new Logger(EventsService.name);
+
   constructor(
     @InjectRepository(CreateEventEntity)
     private readonly createRepo: Repository<CreateEventEntity>,
@@ -22,22 +35,41 @@ export class EventsService {
   ) {}
 
   async registerEvent(dto: CreateEventDto): Promise<{ ok: boolean }> {
-    const action = (dto.action ?? '').toUpperCase();
-    const payloadStr = JSON.stringify(dto.payload ?? {});
-    // Mantenimiento adaptativo: estandarizado a UTC (ISO-8601) para compatibilidad entre zonas horarias
+    const action =
+      typeof dto.action === 'string' ? dto.action.trim().toUpperCase() : '';
+    if (!ALLOWED_ACTIONS.has(action)) {
+      throw new BadRequestException(
+        `action inválida: debe ser una de ${[...ALLOWED_ACTIONS].join(', ')}`,
+      );
+    }
+
+    let payloadStr: string;
+    try {
+      payloadStr = JSON.stringify(dto.payload ?? {});
+    } catch {
+      throw new BadRequestException('payload inválido: no es serializable');
+    }
+    if (typeof payloadStr !== 'string') {
+      throw new BadRequestException('payload inválido: no es serializable');
+    }
+    if (Buffer.byteLength(payloadStr, 'utf8') > MAX_PAYLOAD_BYTES) {
+      throw new PayloadTooLargeException('payload excede el límite de 50 KB');
+    }
+
+    // Mantenimiento adaptativo: estandarizado a UTC (ISO-8601)
     const utcTimestamp = new Date().toISOString();
 
     if (action === 'CREATE') {
       const ev = this.createRepo.create({
         source: dto.source,
         entity: dto.entity,
-        action: dto.action,
+        action,
         title: dto.title,
         description: dto.description,
         payload: payloadStr,
         recorded_at: utcTimestamp,
       });
-      await this.createRepo.save(ev);
+      await this.save(() => this.createRepo.save(ev));
       return { ok: true };
     }
 
@@ -45,13 +77,13 @@ export class EventsService {
       const ev = this.updateRepo.create({
         source: dto.source,
         entity: dto.entity,
-        action: dto.action,
+        action,
         title: dto.title,
         description: dto.description,
         payload: payloadStr,
         timestamp: utcTimestamp,
       });
-      await this.updateRepo.save(ev);
+      await this.save(() => this.updateRepo.save(ev));
       return { ok: true };
     }
 
@@ -59,30 +91,27 @@ export class EventsService {
       const ev = this.deleteRepo.create({
         source: dto.source,
         entity: dto.entity,
-        action: dto.action,
+        action,
         title: dto.title,
         payload: payloadStr,
         createdAt: utcTimestamp,
       });
-      await this.deleteRepo.save(ev);
+      await this.save(() => this.deleteRepo.save(ev));
       return { ok: true };
     }
 
-    if (action === 'QUERY') {
-      const ev = this.queryRepo.create({
-        source: dto.source,
-        entity: dto.entity,
-        action: dto.action,
-        title: dto.title,
-        description: dto.description,
-        payload: payloadStr,
-        event_date: utcTimestamp,
-      });
-      await this.queryRepo.save(ev);
-      return { ok: true };
-    }
-
-    return { ok: false };
+    // QUERY
+    const ev = this.queryRepo.create({
+      source: dto.source,
+      entity: dto.entity,
+      action,
+      title: dto.title,
+      description: dto.description,
+      payload: payloadStr,
+      event_date: utcTimestamp,
+    });
+    await this.save(() => this.queryRepo.save(ev));
+    return { ok: true };
   }
 
   // ---------------------------------------------------------------------------
@@ -160,17 +189,18 @@ export class EventsService {
     let events = await this.findAcrossTables();
     if (options.order === 'desc') events = events.reverse();
     const offset = options.offset ?? 0;
-    const end =
-      options.limit !== undefined ? offset + options.limit : undefined;
-    return this.present(events.slice(offset, end));
+    const limit = options.limit ?? MAX_RESULTS;
+    return this.present(events.slice(offset, offset + limit));
   }
 
   async findBySource(source: string): Promise<object[]> {
-    return this.present(await this.findAcrossTables({ source }));
+    const value = this.sanitizeParam(source, 'source');
+    return this.present(await this.findAcrossTables({ source: value }));
   }
 
   async findByEntity(entity: string): Promise<object[]> {
-    return this.present(await this.findAcrossTables({ entity }));
+    const value = this.sanitizeParam(entity, 'entity');
+    return this.present(await this.findAcrossTables({ entity: value }));
   }
 
   /** Cuenta filas agrupadas por una columna en las 4 tablas (GROUP BY en SQL). */
@@ -229,6 +259,31 @@ export class EventsService {
       lastEventAt: latest?.occurredAt ?? null,
       generatedInMs: Date.now() - started,
     };
+  }
+
+  private sanitizeParam(value: string, name: string): string {
+    const trimmed = typeof value === 'string' ? value.trim() : '';
+    if (!trimmed) {
+      throw new BadRequestException(`${name} no puede estar vacío`);
+    }
+    if (trimmed.length > MAX_PARAM_LENGTH) {
+      throw new BadRequestException(
+        `${name} excede el máximo de ${MAX_PARAM_LENGTH} caracteres`,
+      );
+    }
+    return trimmed;
+  }
+
+  private async save(operation: () => Promise<unknown>): Promise<void> {
+    try {
+      await operation();
+    } catch (error) {
+      this.logger.error(
+        'Error al persistir el evento',
+        error instanceof Error ? error.stack : String(error),
+      );
+      throw new InternalServerErrorException('No se pudo registrar el evento');
+    }
   }
 }
 
