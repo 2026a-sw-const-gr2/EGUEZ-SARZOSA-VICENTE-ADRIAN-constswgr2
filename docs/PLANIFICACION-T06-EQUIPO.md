@@ -29,62 +29,101 @@ EGUEZ-SARZOSA-VICENTE-ADRIAN-constswgr2/
 
 ---
 
-## 2. Anillo de Revisión Cruzada (Peer Review)
+## 2. Etapas del Taller y Dependencias
+
+Para que nadie se bloquee esperando a otro, el trabajo se divide en **5 etapas claras**:
+
+| Etapa | Qué se hace | Quién participa | Dependencia | Estado |
+| :--- | :--- | :--- | :--- | :--- |
+| **Etapa 0: Gobernanza** | Backlog (14 issues), etiquetas, Project Kanban, templates DoR/DoD, CI base (`#1`) | `AndresVeas` (Líder) | Ninguna | **Completada** |
+| **Etapa 1: Consolidación** | Unir los 4 mantenimientos previos en `epn-event-manager` (`#2`) | `AndresVeas` | Etapa 0 | **Completada** |
+| **Etapa 2A: CRUDs en `cruds/`** | Cada uno sube su CRUD en rama nueva a `cruds/`, aplicando Clean Code, capas, logs, ESLint, tests ≥ 80% y CI (`#9`, `#10`, `#11`, `#12`, `#13`) | Los 4 en paralelo | Etapa 1 (`main` actualizado) | **En curso** |
+| **Etapa 2B: Refactor `epn-event-manager`** | Clean Code/SRP (`#3`), Logs (`#4`), Validaciones (`#5`), `StatsService` (`#6`), Estándar (`#8`) | `AndresVeas`, `SabinaZabala`, `TheJhonatan144` | Etapa 1 (`main` actualizado) | **En curso** |
+| **Etapa 3: Cobertura ≥ 80% Hub** | Pruebas unitarias/integración en `epn-event-manager` + `coverageThreshold` ≥ 80% (`#7`) | `Jeimy-Jhair` | **Esperar `#3`, `#4`, `#5`, `#6`** (mientras avanza con `#11`) | Pendiente |
+| **Etapa 4: Auditoría DoD** | Verificar CI en verde, ≥ 1 aprobación en cada PR y tablero en `Done` (`#14`) | `Jeimy-Jhair` + todos | Etapas 2 y 3 | Pendiente |
+
+---
+
+## 3. Estándar Técnico Común (Obligatorio en `epn-event-manager` y los 4 CRUDs)
+
+Todos los integrantes deben aplicar estos 4 pilares en sus ramas antes de abrir Pull Request:
+
+### A. Arquitectura en Capas y Clean Code (Cap. 3)
+- **Controladores / Rutas (`controllers/`):** Solo reciben HTTP (`req`), validan entrada/DTO y devuelven respuestas HTTP (`res`). **Cero lógica de negocio o acceso directo a BD/archivos.**
+- **Servicios (`services/`):** Contienen las reglas de negocio. Funciones cortas (< 25-30 líneas), nombres auto-explicativos, sin variables mágicas ni *God Objects*. Cumplir **SRP**.
+- **Repositorios / Stores (`repositories/` o `stores/`):** Solo lectura/escritura en SQLite, JSON o memoria.
+- **Clientes externos (`clients/`):** Comunicación HTTP hacia `epn-event-manager` (`POST /events`, `GET /events`).
+
+### B. Estrategia de Logs Estructurados (`DEBUG`, `INFO`, `WARN`, `ERROR`)
+Implementar un logger (`Logger` en NestJS o `src/utils/logger.js` en Node) usando exactamente el nivel correcto:
+- **`DEBUG`**: Detalles técnicos internos (payloads recibidos, parámetros de filtro, queries ejecutadas).
+- **`INFO`**: Hitos normales del sistema (arranque del servidor, evento registrado, recurso creado/actualizado/eliminado).
+- **`WARN`**: Situaciones anómalas recuperables (acción no reconocida, validación de entrada fallida `400`, `epn-event-manager` temporalmente caído).
+- **`ERROR`**: Fallos graves o excepciones no esperadas (error de escritura en SQLite/disco, excepción `500` con stack trace).
+
+### C. Pruebas y Cobertura ≥ 80%
+- Escribir pruebas unitarias (y de integración si aplica) cubriendo la lógica de negocio (`services`, `controllers`, validaciones y manejo de errores).
+- Verificar localmente antes de hacer `push`:
+  - **Linting:** `npm run lint` (0 errores, 0 warnings críticos).
+  - **Build:** `npm run build` (en TypeScript/NestJS) o verificación de sintaxis.
+  - **Tests + Coverage:** `npm run test:cov` → **≥ 80%** en `statements`, `branches`, `functions` y `lines`.
+
+---
+
+## 4. Flujo Diario en Kanban, Ramas y Pull Requests
+
+1. **Actualizar `main` local:** `git checkout main && git pull origin main`.
+2. **Mover tarjeta en GitHub Project:** Pasar tu Issue de `Backlog` / `Todo` → `In Progress`.
+3. **Crear *feature branch*:** `git checkout -b <tipo>/<issue>-<descripcion>` (ej. `feat/9-crud-polimovie`). **Prohibido hacer push directo a `main`.**
+4. **Desarrollar y validar localmente:** `lint` → `build` → `test` → `test:cov` (≥ 80%).
+5. **Abrir Pull Request:** Usar la plantilla de PR, completar el checklist **DoD**, escribir `Closes #<numero>` y asignar al **revisor** según el anillo de revisión.
+6. **Mover tarjeta a `In Review`** y avisar al revisor.
+7. **Merge y cierre:** Una vez que el CI esté en verde y tu revisor apruebe el PR, hacer merge a `main` y confirmar que la tarjeta pase a **`Done`**.
+
+---
+
+## 5. Anillo de Revisión Cruzada (Peer Review)
 
 Ningún autor puede aprobar su propio PR. Usaremos este anillo de revisión:
 
 - **Andrés Veas (`AndresVeas`)** revisa los PRs de **Jhonatan (`TheJhonatan144`)**.
 - **Jhonatan Torres (`TheJhonatan144`)** revisa los PRs de **Sabina (`SabinaZabala`)**.
-- **Sabina Zabala (`SabinaZabala`)** revisa los PRs de **Jeimy-Jhair (`Jeimy-Jhair`)** *(y el PR consolidado #2 de `AndresVeas`)*.
+- **Sabina Zabala (`SabinaZabala`)** revisa los PRs de **Jeimy-Jhair (`Jeimy-Jhair`)**.
 - **Jeimy-Jhair (`Jeimy-Jhair`)** revisa los PRs de **Andrés (`AndresVeas`)**.
 
 ---
 
-## 3. Paso 0: Consolidación de los 4 Mantenimientos (Issue #2)
-
-Para no mezclar los CRUDs que quedaron en ramas antiguas (`mantenimiento-perfectivo` y `mantenimientoPreventivo`), el líder (`AndresVeas`) consolida únicamente los commits de mantenimiento de `epn-event-manager` en la rama `feat/2-consolidar-mantenimientos`:
-
-1. `mantenimiento-adaptativo` (`AndresVeas`)
-2. `fix/mantenimiento-correctivo-sabina` (`SabinaZabala`)
-3. Commit `18cedc4` de `mantenimiento-perfectivo` (`TheJhonatan144`)
-4. Commit `4f3c1a4` de `mantenimientoPreventivo` (`Jeimy-Jhair`)
-
-- **PR hacia `main`:** `feat/2-consolidar-mantenimientos` → `main` (`Closes #2`)
-- **Revisora asignada:** `SabinaZabala`
-
----
-
-## 4. Pasos Exactos por Integrante para Subir su CRUD a `cruds/` (en Nueva Rama)
-
-Cada integrante debe esperar a que `main` tenga el PR #15 (gobernanza) y el PR de consolidación (#2) mergeados, actualizar `main` y crear **una nueva rama dedicada solo para su CRUD dentro de `cruds/`**, aplicando Clean Code, logs estructurados, ESLint, tests ≥ 80% y CI.
+## 6. Pasos Exactos por Integrante (Issues, Ramas, Archivos y PRs)
 
 ### 1) Andrés Veas (`AndresVeas`) — `cruds/polimovie/` (Issues #3, #8, #9)
-- **Rama para CRUD:** `feat/9-crud-polimovie` (creada desde `main`)
-- **Pasos:**
+- **Issue #9 (Etapa 2A)** — Rama: `feat/9-crud-polimovie` (desde `main`)
   ```bash
   git checkout main
   git pull origin main
   git checkout -b feat/9-crud-polimovie
-  # Copiar/mover polimovie dentro de cruds/polimovie/ (sin su .git interno)
+  # Mover polimovie dentro de cruds/polimovie/ (sin su .git interno)
   # Refactorizar server.js en src/controllers/, src/services/, src/stores/, src/utils/logger.js
   # Agregar eslint.config.mjs, tests/ (>= 80% coverage) y actualizar README.md
   git add cruds/polimovie/
   git commit -m "feat(polimovie): agregar CRUD refactorizado en capas, logs y tests >= 80%"
   git push -u origin feat/9-crud-polimovie
   ```
-- **PR a `main`:** `Closes #9` → Revisor: `Jeimy-Jhair`.
-- **Otros Issues en `epn-event-manager`:**
-  - `#3` (rama `refactor/3-events-service-srp`): extraer handlers `CREATE/UPDATE/DELETE/QUERY` en `epn-event-manager/src/modules/events/handlers/`. Revisor: `Jeimy-Jhair`.
-  - `#8` (rama `docs/8-crud-clean-code-standard`): documentar estándar común en `docs/ESTANDAR-CRUDS-T06.md`. Revisor: `Jeimy-Jhair`.
+  - **PR a `main`:** `Closes #9` → Revisor: `Jeimy-Jhair`.
+- **Issue #3 (Etapa 2B)** — Rama: `refactor/3-events-service-srp`
+  - Archivos: `epn-event-manager/src/modules/events/handlers/*.ts`, `events.service.ts`, `events.module.ts`, `events.service.spec.ts`.
+  - Qué hacer: Eliminar los `if (action === ...)` en `registerEvent` usando handlers por tipo de evento (Strategy/SRP).
+  - **PR a `main`:** `Closes #3` → Revisor: `Jeimy-Jhair`.
+- **Issue #8 (Etapa 2B)** — Rama: `docs/8-crud-clean-code-standard`
+  - Archivo: `docs/ESTANDAR-CRUDS-T06.md` (plantilla de CI y checklist para los 4 CRUDs).
+  - **PR a `main`:** `Closes #8` → Revisor: `Jeimy-Jhair`.
 
 ### 2) Jhonatan Torres (`TheJhonatan144`) — `cruds/crud-canciones-ecuatorianas/` (Issues #6, #10)
-- **Rama para CRUD:** `feat/10-crud-canciones` (creada desde `main`)
-- **Pasos:**
+- **Acción de Admin (inmediata):** En GitHub → `Settings → Branches` activar protección de `main` (`Require PR + 1 approval + quality-gate`) y en `Projects → Link a project` vincular [Project #1](https://github.com/users/AndresVeas/projects/1).
+- **Issue #10 (Etapa 2A)** — Rama: `feat/10-crud-canciones` (desde `main`)
   ```bash
   git checkout main
   git pull origin main
   git checkout -b feat/10-crud-canciones
-  # Traer SOLO la carpeta crud-canciones-ecuatorianas desde mantenimiento-perfectivo hacia cruds/
   git checkout origin/mantenimiento-perfectivo -- crud-canciones-ecuatorianas
   mkdir -p cruds
   git mv crud-canciones-ecuatorianas cruds/crud-canciones-ecuatorianas
@@ -93,44 +132,51 @@ Cada integrante debe esperar a que `main` tenga el PR #15 (gobernanza) y el PR d
   git commit -m "feat(canciones): agregar CRUD en cruds/ con Clean Code, logs y tests >= 80%"
   git push -u origin feat/10-crud-canciones
   ```
-- **PR a `main`:** `Closes #10` → Revisor: `AndresVeas`.
-- **Otro Issue en `epn-event-manager`:**
-  - `#6` (rama `refactor/6-stats-service-sorting`): crear `StatsService` y corregir ordenamiento cronológico en `EventsService.findAll()`. Revisor: `AndresVeas`.
+  - **PR a `main`:** `Closes #10` → Revisor: `AndresVeas`.
+- **Issue #6 (Etapa 2B)** — Rama: `refactor/6-stats-service-sorting`
+  - Archivos: `epn-event-manager/src/modules/stats/stats.service.ts` (nuevo), `stats.controller.ts`, `stats.module.ts`, `stats.service.spec.ts`.
+  - Qué hacer: Desacoplar `StatsController` de `EventsService` moviendo `getStats()` y `countGroupedBy()` a `StatsService`.
+  - **PR a `main`:** `Closes #6` → Revisor: `AndresVeas`.
 
-### 3) Jeimy-Jhair (`Jeimy-Jhair`) — `cruds/crud-torneos-karate/` (Issues #7, #11, #14)
-- **Rama para CRUD:** `feat/11-crud-karate` (creada desde `main`)
-- **Pasos:**
+### 3) Sabina Zabala (`SabinaZabala`) — `cruds/crud-postres/` (Issues #4, #5, #12, #13)
+- **Issue #12 y #13 (Etapa 2A)** — Rama: `feat/12-crud-postres` (desde `main`)
+  ```bash
+  git checkout main
+  git pull origin main
+  git checkout -b feat/12-crud-postres
+  git checkout origin/feat/crud-postres -- cruds/crud-postres
+  # Modularizar app.js (services/, api-client.js, ui.js, logger.js), agregar package.json, ESLint, tests >= 80% y feedback UI (#13)
+  git add cruds/crud-postres/
+  git commit -m "feat(postres): modularizar CRUD en cruds/ con ESLint, logs, UI y tests >= 80%"
+  git push -u origin feat/12-crud-postres
+  ```
+  - **PR a `main`:** `Closes #12, Closes #13` → Revisor: `TheJhonatan144`.
+- **Issue #5 (Etapa 2B)** — Rama: `fix/5-delete-validation-pipe`
+  - Archivos: `epn-event-manager/src/main.ts`, `src/modules/events/dto/create-event.dto.ts`, `src/modules/events/events.service.ts`.
+  - Qué hacer: Consolidar `ValidationPipe` estricto y pruebas de validación en `POST /events`.
+  - **PR a `main`:** `Closes #5` → Revisor: `TheJhonatan144`.
+- **Issue #4 (Etapa 2B)** — Rama: `feat/4-structured-logging`
+  - Archivos: `epn-event-manager/src/common/logger/structured-logger.service.ts` (nuevo), `all-exceptions.filter.ts`, `events.controller.ts`, `events.service.ts`, `health.controller.ts`, `stats.controller.ts`.
+  - Qué hacer: Aplicar logs estructurados (`DEBUG`, `INFO`, `WARN`, `ERROR`) en todos los módulos.
+  - **PR a `main`:** `Closes #4` → Revisor: `TheJhonatan144`.
+
+### 4) Jeimy-Jhair (`Jeimy-Jhair`) — `cruds/crud-torneos-karate/` (Issues #7, #11, #14)
+- **Issue #11 (Etapa 2A — empezar aquí mientras se mergean #3–#6)** — Rama: `feat/11-crud-karate` (desde `main`)
   ```bash
   git checkout main
   git pull origin main
   git checkout -b feat/11-crud-karate
-  # Traer SOLO los archivos de su CRUD desde origin/mantenimientoPreventivo hacia cruds/crud-torneos-karate/
-  # (evitando sobrescribir epn-event-manager/)
+  # Traer SOLO los archivos de tu CRUD desde origin/mantenimientoPreventivo hacia cruds/crud-torneos-karate/
+  # (NO sobrescribir epn-event-manager/)
   # Organizar en src/controllers/, src/services/, src/repositories/, src/utils/logger.js, tests/ (>= 80%)
   git add cruds/crud-torneos-karate/
   git commit -m "feat(karate): agregar CRUD en cruds/ con Clean Code, logs y tests >= 80%"
   git push -u origin feat/11-crud-karate
   ```
-- **PR a `main`:** `Closes #11` → Revisor: `SabinaZabala`.
-- **Otros Issues en `epn-event-manager`:**
-  - `#7` (rama `test/7-epn-event-manager-coverage-80`): añadir `*.spec.ts` para `events`, `stats`, `health` y `coverageThreshold` ≥ 80% en `epn-event-manager/package.json`. Revisor: `SabinaZabala`.
-  - `#14` (rama `docs/14-validacion-final-dod`): auditar checklist DoD final en `docs/VALIDACION-FINAL-DOD.md`. Revisor: `SabinaZabala`.
-
-### 4) Sabina Zabala (`SabinaZabala`) — `cruds/crud-postres/` (Issues #4, #5, #12, #13)
-- **Rama para CRUD:** `feat/12-crud-postres` (creada desde `main`)
-- **Pasos:**
-  ```bash
-  git checkout main
-  git pull origin main
-  git checkout -b feat/12-crud-postres
-  # Traer SOLO cruds/crud-postres desde origin/feat/crud-postres
-  git checkout origin/feat/crud-postres -- cruds/crud-postres
-  # Modularizar app.js (services/, api-client.js, ui.js, logger.js), agregar package.json, ESLint, tests >= 80% y mejoras UI (#13)
-  git add cruds/crud-postres/
-  git commit -m "feat(postres): modularizar CRUD en cruds/ con ESLint, logs, UI y tests >= 80%"
-  git push -u origin feat/12-crud-postres
-  ```
-- **PR a `main`:** `Closes #12, Closes #13` → Revisor: `TheJhonatan144`.
-- **Otros Issues en `epn-event-manager`:**
-  - `#5` (rama `fix/5-delete-validation-pipe`): `ValidationPipe` global en `main.ts`, validación DTO y error HTTP en acción inválida. Revisor: `TheJhonatan144`.
-  - `#4` (rama `feat/4-structured-logging`): `StructuredLoggerService` (`DEBUG`, `INFO`, `WARN`, `ERROR`) en controladores, servicios y filtro global. Revisor: `TheJhonatan144`.
+  - **PR a `main`:** `Closes #11` → Revisor: `SabinaZabala`.
+- **Issue #7 (Etapa 3 — después de mergear `#3`, `#4`, `#5`, `#6`)** — Rama: `test/7-epn-event-manager-coverage-80`
+  - Archivos: `events.service.spec.ts`, `events.controller.spec.ts`, `stats.controller.spec.ts`, `health.controller.spec.ts`, `epn-event-manager/package.json` (`coverageThreshold` ≥ 80%).
+  - **PR a `main`:** `Closes #7` → Revisor: `SabinaZabala`.
+- **Issue #14 (Etapa 4 — cierre final)** — Rama: `docs/14-validacion-final-dod`
+  - Archivo: `docs/VALIDACION-FINAL-DOD.md` con evidencia de pipelines CI en verde, cobertura ≥ 80% y aprobaciones de PR en todos los módulos.
+  - **PR a `main`:** `Closes #14` → Revisor: `SabinaZabala`.
