@@ -1,0 +1,33 @@
+name: Task (Documentación, Investigación o Configuración)
+description: Spike técnico, documentación, configuración de CI/CD o gestión del flujo (DoR)
+title: "[Task] "
+labels: ["Task"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        ### Definition of Ready (DoR)
+        Define el objetivo, los entregables concretos y cómo se verificará que la tarea está completa.
+  - type: textarea
+    id: description
+    attributes:
+      label: 1. Objetivo y Contexto
+      description: ¿Por qué es necesaria esta tarea y qué desbloquea para el equipo?
+    validations:
+      required: true
+  - type: textarea
+    id: deliverables
+    attributes:
+      label: 2. Entregables concretos (Qué se debe implementar o documentar)
+      description: Lista de archivos, configuraciones o documentos esperados.
+    validations:
+      required: true
+  - type: textarea
+    id: acceptance_criteria
+    attributes:
+      label: 3. Criterios de Aceptación (DoR)
+      value: |
+        - [ ] Entregable revisado y validado por el equipo
+        - [ ] Documentación actualizada en el repositorio
+    validations:
+      required: true

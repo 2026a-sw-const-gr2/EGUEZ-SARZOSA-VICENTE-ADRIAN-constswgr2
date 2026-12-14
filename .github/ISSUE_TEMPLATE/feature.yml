@@ -1,0 +1,57 @@
+name: Feature (Nueva Funcionalidad)
+description: Nueva funcionalidad con especificación completa para desarrollo (DoR)
+title: "[Feature] "
+labels: ["Feature"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        ### Definition of Ready (DoR)
+        Este ticket solo puede pasar a **Ready / In Progress** cuando cualquier desarrollador del equipo pueda implementarlo sin ambigüedades.
+  - type: textarea
+    id: context
+    attributes:
+      label: 1. Contexto y Objetivo
+      description: ¿Qué funcionalidad se necesita, para qué usuario/sistema y qué problema resuelve?
+      placeholder: Como [rol/sistema], necesito [funcionalidad] para [beneficio].
+    validations:
+      required: true
+  - type: textarea
+    id: prototype_or_contract
+    attributes:
+      label: 2. Prototipo / Mockup / Contrato de API
+      description: Adjunta enlace o imagen de prototipo/wireframe (si tiene UI) o define el contrato exacto (endpoint, método, payload JSON, códigos HTTP).
+      placeholder: |
+        - Endpoint: `POST /events`
+        - Payload esperado: `{ ... }`
+        - Prototipo / Figma / Captura: (pegar imagen o enlace)
+    validations:
+      required: true
+  - type: textarea
+    id: implementation_scope
+    attributes:
+      label: 3. Qué se debe implementar (Alcance técnico)
+      description: Módulos, capas (controller, service, repository), validaciones y logs estructurados requeridos.
+    validations:
+      required: true
+  - type: textarea
+    id: test_plan
+    attributes:
+      label: 4. Qué se debe probar
+      description: Casos de prueba unitarios e integración (camino feliz, validaciones, errores).
+      value: |
+        - [ ] Caso exitoso (200/201)
+        - [ ] Validación de entrada inválida (400)
+        - [ ] Cobertura >= 80% en lógica de negocio
+    validations:
+      required: true
+  - type: textarea
+    id: acceptance_criteria
+    attributes:
+      label: 5. Criterios de Aceptación (DoR)
+      value: |
+        - [ ] Cumple el contrato/prototipo definido
+        - [ ] Logs estructurados (`DEBUG`, `INFO`, `WARN`, `ERROR`) implementados
+        - [ ] Pruebas unitarias/integración con cobertura >= 80%
+    validations:
+      required: true

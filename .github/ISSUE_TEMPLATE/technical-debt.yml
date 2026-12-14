@@ -1,0 +1,45 @@
+name: Technical Debt (Refactorización y Deuda Técnica)
+description: Refactorización, Clean Code, arquitectura, eliminación de Code Smells o cobertura (DoR)
+title: "[Technical Debt] "
+labels: ["Technical Debt"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        ### Definition of Ready (DoR)
+        Define claramente qué code smell existe, cuál es la arquitectura objetivo y cómo se validará que no haya regresiones.
+  - type: textarea
+    id: current_smell
+    attributes:
+      label: 1. Ubicación y Code Smell / Deuda Técnica actual
+      description: Indica archivos, clases o métodos afectados y el problema (God Object, función larga, violación SRP, falta de logs, baja cobertura).
+      placeholder: "`epn-event-manager/src/modules/events/events.service.ts` mezcla acceso a 4 repositorios, serialización y lógica condicional."
+    validations:
+      required: true
+  - type: textarea
+    id: target_design
+    attributes:
+      label: 2. Diseño / Arquitectura objetivo
+      description: Explica o esquematiza cómo debe quedar estructurado el código tras la refactorización (capas, patrones, nombres).
+    validations:
+      required: true
+  - type: textarea
+    id: test_plan
+    attributes:
+      label: 3. Qué se debe probar (Garantía de no-regresión)
+      value: |
+        - [ ] Pruebas unitarias cubriendo la nueva estructura (>= 80% coverage)
+        - [ ] Contratos HTTP/respuestas existentes sin cambios inesperados
+    validations:
+      required: true
+  - type: textarea
+    id: acceptance_criteria
+    attributes:
+      label: 4. Criterios de Aceptación (DoR)
+      value: |
+        - [ ] Funciones cortas, nombres auto-explicativos y SRP cumplido
+        - [ ] Sin God Objects ni código duplicado
+        - [ ] Logs estructurados (`DEBUG`, `INFO`, `WARN`, `ERROR`) aplicados
+        - [ ] Pipeline CI (Lint -> Build -> Tests -> Coverage >= 80%) en verde
+    validations:
+      required: true

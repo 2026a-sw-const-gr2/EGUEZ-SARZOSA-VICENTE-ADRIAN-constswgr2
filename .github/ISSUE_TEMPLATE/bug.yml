@@ -1,0 +1,52 @@
+name: Bug (Corrección de Error)
+description: Reporte detallado de defecto con reproducción exacta y plan de regresión (DoR)
+title: "[Bug] "
+labels: ["Bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        ### Definition of Ready (DoR)
+        Un bug solo se inicia si está claramente reproducido y se conoce el comportamiento esperado.
+  - type: textarea
+    id: description
+    attributes:
+      label: 1. Comportamiento actual vs. Comportamiento esperado
+      description: Describe qué ocurre actualmente y qué debería ocurrir en su lugar.
+      placeholder: |
+        - **Actual:** Al enviar DELETE a /events responde { ok: true } pero no guarda en SQLite.
+        - **Esperado:** Debe persistir en delete_events y luego responder { ok: true }.
+    validations:
+      required: true
+  - type: textarea
+    id: reproduction
+    attributes:
+      label: 2. Pasos exactos para reproducir
+      description: Incluye comandos (`curl`), payload JSON, URL o captura de pantalla/logs.
+      placeholder: |
+        1. Levantar el servidor con `npm run start:dev`
+        2. Ejecutar `POST /events` con `{ "action": "DELETE", ... }`
+        3. Consultar `GET /events` y verificar que el evento no aparece.
+    validations:
+      required: true
+  - type: textarea
+    id: fix_and_test_scope
+    attributes:
+      label: 3. Qué se debe corregir y probar
+      description: Archivos afectados, causa raíz preliminar (si se conoce) y prueba de regresión necesaria.
+      value: |
+        - [ ] Corregir causa raíz en servicio/controlador afectado
+        - [ ] Agregar log `ERROR`/`WARN` para el caso de fallo
+        - [ ] Agregar prueba unitaria/e2e que reproduzca el bug y verifique la solución
+    validations:
+      required: true
+  - type: textarea
+    id: acceptance_criteria
+    attributes:
+      label: 4. Criterios de Aceptación (DoR)
+      value: |
+        - [ ] Bug no reproducible tras el fix
+        - [ ] Sin regresiones en endpoints existentes
+        - [ ] Cobertura >= 80% mantenida en CI
+    validations:
+      required: true
