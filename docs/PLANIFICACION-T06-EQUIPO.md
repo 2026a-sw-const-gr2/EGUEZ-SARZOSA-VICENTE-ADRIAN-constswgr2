@@ -5,216 +5,132 @@ Tablero Kanban / Backlog: [GitHub Project #1](https://github.com/users/AndresVea
 
 ---
 
-## 1. Matriz de Roles, Issues, Ramas y Revisiones Cruzadas (Peer Review)
+## 1. Estructura del Repositorio (`epn-event-manager/` + `cruds/`)
 
-Para cumplir con la regla de que **ningún autor puede aprobar su propio PR**, el equipo usará un **anillo de revisión cruzada**:
+Todo el trabajo del equipo vivirá organizado de forma limpia en `main` bajo esta estructura:
+
+```text
+EGUEZ-SARZOSA-VICENTE-ADRIAN-constswgr2/
+├── .github/
+│   ├── ISSUE_TEMPLATE/                       # Templates DoR (Feature, Bug, Technical Debt, Task)
+│   ├── PULL_REQUEST_TEMPLATE.md              # Template DoD
+│   └── workflows/
+│       └── ci.yml                            # CI: Linting -> Build -> Tests -> Coverage >= 80%
+├── docs/
+│   ├── GOVERNANCE-DOR-DOD.md                 # Reglas DoR, DoD y Feature Branches
+│   └── PLANIFICACION-T06-EQUIPO.md           # Este documento
+├── epn-event-manager/                        # Hub central NestJS (mantenimientos consolidados)
+└── cruds/                                    # Los 4 CRUDs integrados por ramas dedicadas
+    ├── polimovie/                            # AndresVeas
+    ├── crud-canciones-ecuatorianas/          # TheJhonatan144
+    ├── crud-torneos-karate/                  # Jeimy-Jhair
+    └── crud-postres/                         # SabinaZabala
+```
+
+---
+
+## 2. Anillo de Revisión Cruzada (Peer Review)
+
+Ningún autor puede aprobar su propio PR. Usaremos este anillo de revisión:
 
 - **Andrés Veas (`AndresVeas`)** revisa los PRs de **Jhonatan (`TheJhonatan144`)**.
 - **Jhonatan Torres (`TheJhonatan144`)** revisa los PRs de **Sabina (`SabinaZabala`)**.
-- **Sabina Zabala (`SabinaZabala`)** revisa los PRs de **Jeimy-Jhair (`Jeimy-Jhair`)**.
+- **Sabina Zabala (`SabinaZabala`)** revisa los PRs de **Jeimy-Jhair (`Jeimy-Jhair`)** *(y el PR consolidado #2 de `AndresVeas`)*.
 - **Jeimy-Jhair (`Jeimy-Jhair`)** revisa los PRs de **Andrés (`AndresVeas`)**.
 
-### Paso 0 Obligatorio: Integrar los 4 Mantenimientos Previos hacia `main`
+---
 
-Antes de iniciar refactorizaciones sobre `main`, cada responsable debe integrar su rama de mantenimiento mediante Pull Request:
+## 3. Paso 0: Consolidación de los 4 Mantenimientos (Issue #2)
 
-| Responsable | Rama origen | Rama destino | Issue | Revisor asignado |
-| :--- | :--- | :--- | :--- | :--- |
-| `AndresVeas` | `mantenimiento-adaptativo` | `main` | #2 | `Jeimy-Jhair` |
-| `TheJhonatan144` | `mantenimiento-perfectivo` | `main` | #2 | `AndresVeas` |
-| `Jeimy-Jhair` | `mantenimientoPreventivo` | `main` | #2 | `SabinaZabala` |
-| `SabinaZabala` | `fix/mantenimiento-correctivo-sabina` | `main` | #2 | `TheJhonatan144` |
+Para no mezclar los CRUDs que quedaron en ramas antiguas (`mantenimiento-perfectivo` y `mantenimientoPreventivo`), el líder (`AndresVeas`) consolida únicamente los commits de mantenimiento de `epn-event-manager` en la rama `feat/2-consolidar-mantenimientos`:
 
-> **Nota sobre conflictos:** Al mergear los 4 mantenimientos en `main`, resolver conflictos en `epn-event-manager/src/modules/events/events.service.ts` conservando: timestamps UTC (`adaptativo`), persistencia `DELETE` (`correctivo`), ordenamiento/paginación/métricas (`perfectivo`) y validaciones/excepciones (`preventivo`).
+1. `mantenimiento-adaptativo` (`AndresVeas`)
+2. `fix/mantenimiento-correctivo-sabina` (`SabinaZabala`)
+3. Commit `18cedc4` de `mantenimiento-perfectivo` (`TheJhonatan144`)
+4. Commit `4f3c1a4` de `mantenimientoPreventivo` (`Jeimy-Jhair`)
+
+- **PR hacia `main`:** `feat/2-consolidar-mantenimientos` → `main` (`Closes #2`)
+- **Revisora asignada:** `SabinaZabala`
 
 ---
 
-## 2. Estructura de Carpetas Objetivo
+## 4. Pasos Exactos por Integrante para Subir su CRUD a `cruds/` (en Nueva Rama)
 
-### A. `epn-event-manager/` (Arquitectura en Capas + Clean Code)
+Cada integrante debe esperar a que `main` tenga el PR #15 (gobernanza) y el PR de consolidación (#2) mergeados, actualizar `main` y crear **una nueva rama dedicada solo para su CRUD dentro de `cruds/`**, aplicando Clean Code, logs estructurados, ESLint, tests ≥ 80% y CI.
 
-```text
-epn-event-manager/
-├── src/
-│   ├── common/
-│   │   ├── filters/
-│   │   │   └── all-exceptions.filter.ts      # Manejo global de errores + log ERROR/WARN
-│   │   └── logger/
-│   │       └── structured-logger.service.ts  # Wrapper de Logger (DEBUG, INFO, WARN, ERROR)
-│   ├── database/
-│   │   ├── database.module.ts
-│   │   └── entities/
-│   │       ├── create-event.entity.ts
-│   │       ├── update-event.entity.ts
-│   │       ├── delete-event.entity.ts
-│   │       └── query-event.entity.ts
-│   ├── modules/
-│   │   ├── events/
-│   │   │   ├── dto/
-│   │   │   │   └── create-event.dto.ts       # Validado con class-validator
-│   │   │   ├── handlers/                     # Patrón Strategy/Handler por acción (SRP)
-│   │   │   │   ├── event-action.handler.ts   # Interfaz común
-│   │   │   │   ├── create-event.handler.ts
-│   │   │   │   ├── update-event.handler.ts
-│   │   │   │   ├── delete-event.handler.ts
-│   │   │   │   └── query-event.handler.ts
-│   │   │   ├── events.controller.ts          # Solo HTTP routing y DTOs
-│   │   │   ├── events.controller.spec.ts     # Tests unitarios controlador
-│   │   │   ├── events.service.ts             # Orquestación limpia sin if/else gigantes
-│   │   │   ├── events.service.spec.ts        # Tests unitarios servicio (>= 80%)
-│   │   │   └── events.module.ts
-│   │   ├── stats/
-│   │   │   ├── stats.controller.ts
-│   │   │   ├── stats.controller.spec.ts
-│   │   │   ├── stats.service.ts              # Desacoplado de EventsService
-│   │   │   ├── stats.service.spec.ts
-│   │   │   └── stats.module.ts
-│   │   └── health/
-│   │       ├── health.controller.ts
-│   │       ├── health.controller.spec.ts
-│   │       └── health.module.ts
-│   ├── app.module.ts
-│   └── main.ts                               # ValidationPipe global + CORS + Logger
-└── test/
-    └── app.e2e-spec.ts
-```
+### 1) Andrés Veas (`AndresVeas`) — `cruds/polimovie/` (Issues #3, #8, #9)
+- **Rama para CRUD:** `feat/9-crud-polimovie` (creada desde `main`)
+- **Pasos:**
+  ```bash
+  git checkout main
+  git pull origin main
+  git checkout -b feat/9-crud-polimovie
+  # Copiar/mover polimovie dentro de cruds/polimovie/ (sin su .git interno)
+  # Refactorizar server.js en src/controllers/, src/services/, src/stores/, src/utils/logger.js
+  # Agregar eslint.config.mjs, tests/ (>= 80% coverage) y actualizar README.md
+  git add cruds/polimovie/
+  git commit -m "feat(polimovie): agregar CRUD refactorizado en capas, logs y tests >= 80%"
+  git push -u origin feat/9-crud-polimovie
+  ```
+- **PR a `main`:** `Closes #9` → Revisor: `Jeimy-Jhair`.
+- **Otros Issues en `epn-event-manager`:**
+  - `#3` (rama `refactor/3-events-service-srp`): extraer handlers `CREATE/UPDATE/DELETE/QUERY` en `epn-event-manager/src/modules/events/handlers/`. Revisor: `Jeimy-Jhair`.
+  - `#8` (rama `docs/8-crud-clean-code-standard`): documentar estándar común en `docs/ESTANDAR-CRUDS-T06.md`. Revisor: `Jeimy-Jhair`.
 
-### B. Estructura Estándar para los 4 CRUDs Personales
+### 2) Jhonatan Torres (`TheJhonatan144`) — `cruds/crud-canciones-ecuatorianas/` (Issues #6, #10)
+- **Rama para CRUD:** `feat/10-crud-canciones` (creada desde `main`)
+- **Pasos:**
+  ```bash
+  git checkout main
+  git pull origin main
+  git checkout -b feat/10-crud-canciones
+  # Traer SOLO la carpeta crud-canciones-ecuatorianas desde mantenimiento-perfectivo hacia cruds/
+  git checkout origin/mantenimiento-perfectivo -- crud-canciones-ecuatorianas
+  mkdir -p cruds
+  git mv crud-canciones-ecuatorianas cruds/crud-canciones-ecuatorianas
+  # Refactorizar en capas (controllers/services/repositories/logger.js), agregar ESLint y tests >= 80%
+  git add cruds/crud-canciones-ecuatorianas/
+  git commit -m "feat(canciones): agregar CRUD en cruds/ con Clean Code, logs y tests >= 80%"
+  git push -u origin feat/10-crud-canciones
+  ```
+- **PR a `main`:** `Closes #10` → Revisor: `AndresVeas`.
+- **Otro Issue en `epn-event-manager`:**
+  - `#6` (rama `refactor/6-stats-service-sorting`): crear `StatsService` y corregir ordenamiento cronológico en `EventsService.findAll()`. Revisor: `AndresVeas`.
 
-Cada CRUD (en su propio repo o carpeta según corresponda) debe seguir una separación en capas equivalente:
+### 3) Jeimy-Jhair (`Jeimy-Jhair`) — `cruds/crud-torneos-karate/` (Issues #7, #11, #14)
+- **Rama para CRUD:** `feat/11-crud-karate` (creada desde `main`)
+- **Pasos:**
+  ```bash
+  git checkout main
+  git pull origin main
+  git checkout -b feat/11-crud-karate
+  # Traer SOLO los archivos de su CRUD desde origin/mantenimientoPreventivo hacia cruds/crud-torneos-karate/
+  # (evitando sobrescribir epn-event-manager/)
+  # Organizar en src/controllers/, src/services/, src/repositories/, src/utils/logger.js, tests/ (>= 80%)
+  git add cruds/crud-torneos-karate/
+  git commit -m "feat(karate): agregar CRUD en cruds/ con Clean Code, logs y tests >= 80%"
+  git push -u origin feat/11-crud-karate
+  ```
+- **PR a `main`:** `Closes #11` → Revisor: `SabinaZabala`.
+- **Otros Issues en `epn-event-manager`:**
+  - `#7` (rama `test/7-epn-event-manager-coverage-80`): añadir `*.spec.ts` para `events`, `stats`, `health` y `coverageThreshold` ≥ 80% en `epn-event-manager/package.json`. Revisor: `SabinaZabala`.
+  - `#14` (rama `docs/14-validacion-final-dod`): auditar checklist DoD final en `docs/VALIDACION-FINAL-DOD.md`. Revisor: `SabinaZabala`.
 
-```text
-<nombre-crud>/
-├── .github/
-│   ├── ISSUE_TEMPLATE/                       # Copiar de epn-event-manager
-│   ├── PULL_REQUEST_TEMPLATE.md              # Copiar de epn-event-manager
-│   └── workflows/
-│       └── ci.yml                            # Linting -> Build/Syntax -> Tests -> Coverage >= 80%
-├── eslint.config.mjs (o .eslintrc.json)      # Reglas de estilo de código
-├── package.json                              # Scripts: lint, build, test, test:cov
-├── README.md                                 # Documentación actualizada (arquitectura, uso, CI)
-├── src/
-│   ├── config/                               # Variables de entorno / constantes (sin magic values)
-│   ├── controllers/                          # Manejo de req/res HTTP
-│   ├── services/                             # Lógica de negocio (SRP) + Logger
-│   ├── repositories/ (o stores/)             # Persistencia (JSON, SQLite, memoria, etc.)
-│   ├── clients/                              # Cliente HTTP hacia epn-event-manager
-│   └── utils/
-│       └── logger.js                         # Logs estructurados (DEBUG, INFO, WARN, ERROR)
-├── tests/                                    # Pruebas unitarias e integración (>= 80% coverage)
-└── server.js (o index.js)                    # Solo bootstrap del servidor
-```
-
----
-
-## 3. Plan Detallado por Integrante
-
-### 1) Andrés Veas (`AndresVeas`) — Líder de Grupo
-- **Issues asignados:** `#1`, `#3`, `#8`, `#9`
-- **Tareas y Ramas:**
-  1. **Issue #1** — Rama: `chore/1-governance-ci` (desde `main`)
-     - Archivos: `.github/ISSUE_TEMPLATE/*.yml`, `.github/PULL_REQUEST_TEMPLATE.md`, `.github/workflows/ci.yml`, `docs/GOVERNANCE-DOR-DOD.md`, `docs/PLANIFICACION-T06-EQUIPO.md`.
-     - PR a `main` → Revisor: `Jeimy-Jhair`.
-  2. **Issue #3** — Rama: `refactor/3-events-service-srp` (desde `main` actualizado)
-     - Archivos a modificar/crear:
-       - `epn-event-manager/src/modules/events/handlers/*.ts`
-       - `epn-event-manager/src/modules/events/events.service.ts`
-       - `epn-event-manager/src/modules/events/events.module.ts`
-       - `epn-event-manager/src/modules/events/events.service.spec.ts`
-     - Qué hacer: Eliminar los bloques `if (action === ...)` en `registerEvent`, extraer handlers por tipo de evento, funciones cortas y nombres auto-explicativos.
-     - PR a `main` → Revisor: `Jeimy-Jhair`.
-  3. **Issue #8** — Rama: `docs/8-crud-clean-code-standard` (desde `main`)
-     - Archivo a crear: `docs/ESTANDAR-CRUDS-T06.md` con guía de ESLint, Logger, Jest/Vitest/c8 ≥ 80% y plantilla de `.github/workflows/ci.yml` para Node.js.
-     - PR a `main` → Revisor: `Jeimy-Jhair`.
-  4. **Issue #9** — Repo `AndresVeas/polimovie`, Rama: `refactor/9-polimovie-clean-code-ci` (desde `main`)
-     - Archivos a modificar/crear: dividir `server.js` en `src/controllers/`, `src/services/`, `src/routes/`, `src/utils/logger.js`; agregar `eslint.config.mjs`, `tests/*.test.js` (≥ 80% coverage), `.github/workflows/ci.yml`, `README.md`.
-     - PR en `AndresVeas/polimovie` → Revisor: `Jeimy-Jhair`.
-
----
-
-### 2) Jhonatan Torres (`TheJhonatan144`) — Dueño del Fork y Backend Stats
-- **Issues asignados:** `#2`, `#6`, `#10`
-- **Tareas y Ramas:**
-  1. **Acciones de Admin (sin rama):** Activar **Branch Protection Rules** en `main` (*Require PR + 1 approval + Require status checks: `quality-gate`*) y vincular el Project #1 en la pestaña *Projects* del fork.
-  2. **Issue #2** — PR de `mantenimiento-perfectivo` → `main` (y coordinar los 4 merges de mantenimiento).
-     - Revisor: `AndresVeas`.
-  3. **Issue #6** — Rama: `refactor/6-stats-service-sorting` (desde `main` actualizado)
-     - Archivos a modificar/crear:
-       - `epn-event-manager/src/modules/stats/stats.service.ts` (nuevo)
-       - `epn-event-manager/src/modules/stats/stats.controller.ts`
-       - `epn-event-manager/src/modules/stats/stats.module.ts`
-       - `epn-event-manager/src/modules/events/events.service.ts` (corregir ordenamiento cronológico en `findAll()` usando `Date.parse()` / timestamps UTC en vez de `localeCompare`).
-       - `epn-event-manager/src/modules/stats/stats.service.spec.ts`
-     - PR a `main` → Revisor: `AndresVeas`.
-  4. **Issue #10** — Repo/carpeta `crud-canciones-ecuatorianas`, Rama: `refactor/10-canciones-clean-code-ci`
-     - Archivos a modificar/crear: refactorizar `src/server.js`, `src/repository.js`, `src/event-publisher.js` en capas limpias; agregar `logger.js` (`DEBUG/INFO/WARN/ERROR`), ESLint, pruebas ≥ 80% coverage, `.github/workflows/ci.yml` y actualizar `crud-canciones-ecuatorianas/README.md`.
-     - PR → Revisor: `AndresVeas`.
-
----
-
-### 3) Sabina Zabala (`SabinaZabala`) — Logs, Validaciones, Fix DELETE y CRUD Postres
-- **Issues asignados:** `#4`, `#5`, `#12`, `#13`
-- **Tareas y Ramas:**
-  1. **Issue #2** — Abrir PR de `fix/mantenimiento-correctivo-sabina` → `main`.
-     - Revisor: `TheJhonatan144`.
-  2. **Issue #5** — Rama: `fix/5-delete-validation-pipe` (desde `main` actualizado)
-     - Archivos a modificar:
-       - `epn-event-manager/src/main.ts` (activar `app.useGlobalPipes(new ValidationPipe({ whitelist: true, forbidNonWhitelisted: true }))`).
-       - `epn-event-manager/src/modules/events/dto/create-event.dto.ts` (validar `source`, `entity`, `action` enum, `title`).
-       - `epn-event-manager/src/modules/events/events.service.ts` (asegurar `save()` en `DELETE` y lanzar `BadRequestException` ante acción inválida).
-     - PR a `main` → Revisor: `TheJhonatan144`.
-  3. **Issue #4** — Rama: `feat/4-structured-logging` (desde `main` actualizado)
-     - Archivos a modificar/crear:
-       - `epn-event-manager/src/common/logger/structured-logger.service.ts` (nuevo)
-       - `epn-event-manager/src/common/filters/all-exceptions.filter.ts`
-       - `epn-event-manager/src/modules/events/events.service.ts` y `events.controller.ts`
-       - `epn-event-manager/src/modules/health/health.controller.ts`
-       - `epn-event-manager/src/modules/stats/stats.controller.ts`
-     - Niveles: `DEBUG` (payloads/filtros), `INFO` (operaciones exitosas), `WARN` (inputs/acciones inválidas), `ERROR` (excepciones/fallos de BD).
-     - PR a `main` → Revisor: `TheJhonatan144`.
-  4. **Issue #12 y #13** — Rama: `refactor/12-postres-clean-code-ci` (y `feature/13-ui-feedback`)
-     - Archivos a modificar/crear en `cruds/crud-postres/`: modularizar `app.js` en `services/`, `api-client.js`, `ui.js`; agregar `package.json`, ESLint, tests ≥ 80% de cobertura, feedback visual de carga/error en UI, workflow CI y `README.md`.
-     - PR → Revisor: `TheJhonatan144`.
-
----
-
-### 4) Jeimy-Jhair (`Jeimy-Jhair`) — Cobertura ≥ 80%, CRUD Karate-Do y Validación DoD
-- **Issues asignados:** `#7`, `#11`, `#14`
-- **Tareas y Ramas:**
-  1. **Issue #2** — Abrir PR de `mantenimientoPreventivo` → `main`.
-     - Revisor: `SabinaZabala`.
-  2. **Issue #7** — Rama: `test/7-epn-event-manager-coverage-80` (desde `main` después de los refactors `#3`, `#4`, `#5`, `#6`)
-     - Archivos a crear/modificar:
-       - `epn-event-manager/src/modules/events/events.service.spec.ts`
-       - `epn-event-manager/src/modules/events/events.controller.spec.ts`
-       - `epn-event-manager/src/modules/stats/stats.controller.spec.ts`
-       - `epn-event-manager/src/modules/health/health.controller.spec.ts`
-       - `epn-event-manager/test/app.e2e-spec.ts`
-       - `epn-event-manager/package.json` (agregar `coverageThreshold` ≥ 80% en Jest).
-     - PR a `main` → Revisor: `SabinaZabala`.
-  3. **Issue #11** — CRUD Torneos de Karate-Do, Rama: `refactor/11-karate-clean-code-ci`
-     - Archivos a modificar/crear: separar controladores, servicios y persistencia; agregar logger estructurado (`DEBUG/INFO/WARN/ERROR`), linter, pruebas unitarias ≥ 80%, `.github/workflows/ci.yml` y `README.md`.
-     - PR → Revisor: `SabinaZabala`.
-  4. **Issue #14** — Verificación final de DoD (auditoría de tablero, CI verde en todos los repos y al menos 1 aprobación en cada PR) — documentar en `docs/VALIDACION-FINAL-DOD.md`.
-     - PR → Revisor: `SabinaZabala`.
-
----
-
-## 4. Comandos Rápidos para cada Integrante
-
-```bash
-# 1. Actualizar main y crear feature branch (NUNCA trabajar directo en main)
-git checkout main
-git pull origin main
-git checkout -b <tipo>/<issue>-<descripcion>
-
-# 2. Verificar calidad localmente en epn-event-manager antes de subir
-cd epn-event-manager
-npm run lint
-npm run build
-npm test
-npm run test:cov
-
-# 3. Subir rama y abrir Pull Request
-git push -u origin <tipo>/<issue>-<descripcion>
-```
+### 4) Sabina Zabala (`SabinaZabala`) — `cruds/crud-postres/` (Issues #4, #5, #12, #13)
+- **Rama para CRUD:** `feat/12-crud-postres` (creada desde `main`)
+- **Pasos:**
+  ```bash
+  git checkout main
+  git pull origin main
+  git checkout -b feat/12-crud-postres
+  # Traer SOLO cruds/crud-postres desde origin/feat/crud-postres
+  git checkout origin/feat/crud-postres -- cruds/crud-postres
+  # Modularizar app.js (services/, api-client.js, ui.js, logger.js), agregar package.json, ESLint, tests >= 80% y mejoras UI (#13)
+  git add cruds/crud-postres/
+  git commit -m "feat(postres): modularizar CRUD en cruds/ con ESLint, logs, UI y tests >= 80%"
+  git push -u origin feat/12-crud-postres
+  ```
+- **PR a `main`:** `Closes #12, Closes #13` → Revisor: `TheJhonatan144`.
+- **Otros Issues en `epn-event-manager`:**
+  - `#5` (rama `fix/5-delete-validation-pipe`): `ValidationPipe` global en `main.ts`, validación DTO y error HTTP en acción inválida. Revisor: `TheJhonatan144`.
+  - `#4` (rama `feat/4-structured-logging`): `StructuredLoggerService` (`DEBUG`, `INFO`, `WARN`, `ERROR`) en controladores, servicios y filtro global. Revisor: `TheJhonatan144`.
