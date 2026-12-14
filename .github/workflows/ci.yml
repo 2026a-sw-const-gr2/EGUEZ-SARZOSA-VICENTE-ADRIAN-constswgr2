@@ -1,0 +1,47 @@
+name: CI Pipeline - EPN Event Manager
+
+on:
+  pull_request:
+    branches: [main, develop]
+  push:
+    branches: [main, develop]
+
+jobs:
+  quality-gate:
+    name: Linting -> Build -> Tests -> Coverage (>= 80%)
+    runs-on: ubuntu-latest
+
+    defaults:
+      run:
+        working-directory: epn-event-manager
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: "npm"
+          cache-dependency-path: epn-event-manager/package-lock.json
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: 1. Linting (ESLint)
+        run: npx eslint "{src,apps,libs,test}/**/*.ts"
+
+      - name: 2. Build (NestJS)
+        run: npm run build
+
+      - name: 3. Tests (Unit & Integration)
+        run: npm test
+
+      - name: 4. Coverage Check (>= 80% en lógica de negocio)
+        run: >
+          npx jest --coverage
+          --collectCoverageFrom="src/modules/**/*.ts"
+          --collectCoverageFrom="!src/modules/**/*.module.ts"
+          --collectCoverageFrom="!src/modules/**/*.dto.ts"
+          --coverageThreshold='{"global":{"branches":80,"functions":80,"lines":80,"statements":80}}'
